@@ -1,0 +1,38 @@
+--- original_cmforth.fth	2026-12-12 15:25:51.612103976 +0000
++++ cmforth.fth	2026-12-12 15:25:51.644573989 +0000
+@@ -40,7 +40,7 @@
+ : SCAN ( a - a)   @ BEGIN  DUP 1 2000 WITHIN WHILE  @ REPEAT ;  
+ : TRIM ( a a - a)   DUP PUSH  dA @ -  SWAP !  POP               
+    DUP 1 +  DUP @  DFFF AND  OVER !                             
+-   DUP @ 200 \ F AND +  DUP @ FF7F AND  SWAP ! ;                
++   DUP @ 200 / F AND +  DUP @ FF7F AND  SWAP ! ;                
+ : CLIP ( a)   DUP BEGIN  DUP SCAN  DUP WHILE  TRIM  REPEAT      
+    2025 XOR  dA @ -  SWAP !  @ , ;                              
+ : PRUNE   { CONTEXT 2 -  DUP CLIP  1 + CLIP {                   
+@@ -213,7 +213,7 @@
+ : TYPE ( a - a)   2*  DUP C@ 1 - FOR  1 +  DUP C@ EMIT  NEXT    
+    2 + 2/ ;                                                     
+                                                                 
+-{ : RX ( - n) }   0 I@  10 AND ; ( 3)                           
++{ : RX ( - n) }   C I@  10 AND ; ( 3)                           
+ : KEY ( - n)   0  BEGIN RX  10 XOR UNTIL  C/B @  DUP 2/ +       
+    7 FOR  10 - CYCLES  2/  RX  2* 2* 2* OR  C/B @  NEXT         
+    BEGIN RX UNTIL  DROP ;                                       
+@@ -293,7 +293,7 @@
+    ## FOR  1 @+ SWAP  EMIT  NEXT  KEY 2DROP ;                   
+ : BUFFER ( n - a)   buffer ESTABLISH ;                          
+                                                                 
+-{ : block ( n a - n a) }  OVER  ## FOR  KEY  SWAP ]  !+         
++{ : block ( n a - n a) }  OVER  ## FOR  KEY  SWAP 1  !+         
+       NEXT DROP ;                                               
+ : BLOCK ( n - a)   ABSENT buffer  block ESTABLISH ;             
+                                                                 
+@@ -372,7 +372,7 @@
+                                                                 
+ { : BPS }   4 BEGIN RX  10 XOR UNTIL  BEGIN 5 +  RX UNTIL       
+    2/ C/B ! ;                                                   
+-{ : RS232 }   RX IF  EXIT THEN  200 S0 !  0B 0 I! ;             
++{ : RS232 }   RX IF  EXIT THEN  200 S0 !  0B C I! ;             
+                                                                 
+ { : reset }   0 ( RESET)                                        
+    0 DUP 9 I!  DUP A I!  DUP 0B I!  DUP 8 I!  -1 A I!           

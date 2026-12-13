@@ -1,0 +1,170 @@
+0000  F  BOOT  (headless)
+0020  F  interrupt  (headless)
+0027  F  #
+002C  F  ROT
+0033  F  0=
+0039  F  NOT
+003C  F  <
+0041  F  >
+0046  F  =
+004B  F  U<
+0052  F  M/MOD
+005B  F  M/
+0069  F  VNEGATE
+0070  F  M*
+007F  F  /MOD
+0086  F  MOD
+008B  F  U*+
+0092  F  */
+0098  F  *
+009E  F  /
+00A7  F  2/MOD
+00AF  F  +!
+00B8  F  C!
+00CD  F  C@
+00DB  F  2@
+00E1  F  2!
+00E8  F  MOVE
+00F5  F  FILL
+0102  F  EXECUTE
+0109  F  CYCLES
+010F  F  ?DUP
+0117  F  2DUP
+011D  F  2DROP
+0124  F  WITHIN
+012C  F  ABS
+0134  F  MAX
+013D  F  MIN
+0146  F  NB
+014A  F  TIB
+014F  F  SPAN
+0153  F  >IN
+0157  F  dA
+015C  F  ?CODE
+0162  F  CURSOR
+0167  F  BASE
+016A  F  H
+016E  F  C/B
+0174  F  CONTEXT
+017B  F  EMIT
+0187  F  CR
+018F  F  TYPE
+019B  F  RX  (headless)
+01A2  F  KEY
+01AC  F  SPACE
+01B4  F  SPACES
+01BF  F  HOLD
+01CA  F  EXPECT
+01F6  F  DIGIT
+0201  F  <#
+0206  F  #>
+020F  F  SIGN
+0218  F  #
+0220  F  #S
+0228  F  (.)
+0230  F  .
+0236  F  U.R
+0241  F  U.
+0248  F  DUMP
+0259  F  HERE
+025B  F  abort"  (headless)
+0267  F  dot"  (headless)
+026D  F  ADDRESS  (headless)
+0271  F  ABSENT  (headless)
+0281  F  UPDATED  (headless)
+02A1  F  UPDATE
+02AA  F  ESTABLISH  (headless)
+02B7  F  IDENTIFY
+02BC  F  ##  (headless)
+02C7  F  buffer  (headless)
+02D5  F  BUFFER
+02D7  F  block  (headless)
+02E3  F  BLOCK
+02EB  F  FLUSH
+02FB  F  EMPTY-BUFFERS
+0300  F  LETTER  (headless)
+0311  F  -LETTER  (headless)
+0324  F  WORD
+0344  F  SAME  (headless)
+035C  F  COUNT  (headless)
+0360  F  HASH  (headless)
+0362  F  -FIND  (headless)
+0373  F  -DIGIT
+0386  F  C@+  (headless)
+038A  F  10*+  (headless)
+0394  F  NUMBER
+03B1  F  -'
+03B8  F  '
+03C6  F  INTERPRET
+03D3  F  QUIT
+03E4  F  FORGET
+03F2  F  reset  (headless)
+041B  F  SWAP
+0420  F  OVER
+0424  F  DUP
+0429  F  DROP
+042D  F  XOR
+0431  F  AND
+0435  F  OR
+0438  F  +
+043B  F  -
+043F  F  0<
+0446  F  NEGATE
+0449  F  @
+044D  F  !
+0453  F  OCTAL
+045B  F  DECIMAL
+0461  F  HEX
+0468  F  LOAD
+0477  F  \\
+047E  F  ALLOT
+0483  F  ,
+048B  F  ,C
+0491  F  ,A
+0498  C  LITERAL
+04A5  C  [
+04A9  F  ]
+04D7  F  PREVIOUS
+04E1  F  USE
+04EB  F  DOES
+04F4  F  SMUDGE
+04FE  F  EXIT
+0505  F  COMPILE
+050F  C  EXIT
+0518  C  RECURSIVE
+0520  C  ;
+0528  F  CREATE
+0541  F  :
+054C  F  CONSTANT
+0557  F  VARIABLE
+055F  F  -SHORT
+0569  F  FIX
+0575  F  SHORT
+057E  C  @
+058A  C  !
+0597  C  I@
+059D  C  I!
+05A3  C  @+
+05A9  C  !+
+05AF  C  R>
+05B5  C  POP
+05BC  C  PUSH
+05C1  C  I
+05C8  C  TIMES
+05CB  F  OR,  (headless)
+05D5  C  BEGIN
+05DB  C  UNTIL
+05E2  C  AGAIN
+05E9  C  THEN
+05F1  C  IF
+05F9  C  WHILE
+0600  C  REPEAT
+0606  C  ELSE
+060F  C  FOR
+0615  C  NEXT
+061D  F  STRING
+0629  C  ABORT"
+0631  C  ."
+0638  C  (
+063E  F  (
+0643  F  RESET

@@ -1,0 +1,49 @@
+--- cmforth.fth	2026-12-12 15:25:51.644573989 +0000
++++ cmforth_pico.fth	2026-12-12 15:56:58.094814191 +0000
+@@ -206,17 +206,17 @@
+ { 1C CONSTANT S0 }     1D CONSTANT BASE       1E CONSTANT H     
+ 1F CONSTANT C/B        24 CONSTANT CONTEXT                      
+                                                                 
+-( ASCII terminal: 4X in, 0X out)  HEX                           
+-: EMIT ( n)   1E D I!  2*  S0 @ XOR                             
+-   9 FOR  DUP C I!  2/  C/B @ A - CYCLES  NEXT DROP ;           
++( Terminal: UART data FFF0, status FFF1)  HEX                   
++: EMIT ( n)   BEGIN  FFF1 @  2 AND UNTIL  FFF0 ! ;              
++                                                                
+ : CR   D EMIT  A EMIT ;                                         
+ : TYPE ( a - a)   2*  DUP C@ 1 - FOR  1 +  DUP C@ EMIT  NEXT    
+    2 + 2/ ;                                                     
+                                                                 
+-{ : RX ( - n) }   C I@  10 AND ; ( 3)                           
+-: KEY ( - n)   0  BEGIN RX  10 XOR UNTIL  C/B @  DUP 2/ +       
+-   7 FOR  10 - CYCLES  2/  RX  2* 2* 2* OR  C/B @  NEXT         
+-   BEGIN RX UNTIL  DROP ;                                       
++{ : RX ( - n) }   FFF1 @  1 AND ; ( character waiting)          
++: KEY ( - n)   BEGIN RX UNTIL  FFF0 @ ;                         
++                                                                
++                                                                
+                                                                 
+                                                                 
+                                                                 
+@@ -370,15 +370,15 @@
+ : FORGET ( a)   POP 7FFF AND  DUP 2 + H !  2@ CONTEXT 2 - 2!    
+    1 CONTEXT ! ;                                                
+                                                                 
+-{ : BPS }   4 BEGIN RX  10 XOR UNTIL  BEGIN 5 +  RX UNTIL       
+-   2/ C/B ! ;                                                   
+-{ : RS232 }   RX IF  EXIT THEN  200 S0 !  0B C I! ;             
++                                                                
++                                                                
++                                                                
+                                                                 
+ { : reset }   0 ( RESET)                                        
+-   0 DUP 9 I!  DUP A I!  DUP 0B I!  DUP 8 I!  -1 A I!           
+-   DUP D I!  DUP E I!  F I!  1A C I!                            
++   0 DUP 9 I!  DUP A I!  DUP 0B I!  DUP 8 I!                    
++   DUP D I!  DUP E I!  DUP F I!  C I!                           
+    TIB 2@ XOR IF  EMPTY-BUFFERS  SPAN @ TIB !  THEN             
+-   RS232  F E I!  BPS  ." hi" QUIT ;                            
++   CR ." cmFORTH 1987  Chuck Moore"  CR ." hi"  QUIT ;          
+                                                                 
+                                                                 
+                                                                 
