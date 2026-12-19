@@ -19,16 +19,29 @@
  *     Ctrl-R  reset the NC4000 (cold start: banner and hi again)
  *     Ctrl-T  show the processor state and the emulation speed
  *   cmForth is case-sensitive (words are upper case) and accepts input
- *   lines of up to 64 characters.  BLOCK, LOAD and FLUSH would ask a host
- *   computer for disk blocks over the serial line, so avoid them.
+ *   lines of up to 64 characters.
+ *
+ * Disk blocks
+ *   cmFORTH's BLOCK, BUFFER and FLUSH ask a host computer for 1K blocks over
+ *   the serial line: 0, the block number (high byte, low byte; bit 15 set
+ *   for a write), then 1024 bytes.  With NOVIX_SD (on by default for the
+ *   Adafruit Feather RP2040 Adalogger) the emulator answers these requests
+ *   itself, from the file BLOCKS.BLK on a microSD card (blockdisk_sd.c), so
+ *   LOAD works and cmFORTH can even rebuild itself.  The requests never
+ *   reach the terminal.  Without NOVIX_SD they pass through to the USB
+ *   serial port, as on the original FORTHkit, for a host program to answer.
+ *   (So a program should not EMIT a 0 byte when NOVIX_SD is on.)
  *
  * I/O ports
  *   The NC4000's two I/O ports are mapped onto the Pico's GPIO pins:
  *     B port (registers 8-11)   -> port 0 = GP0-GP15
  *     X port (registers 12-15)  -> port 1 = GP16-GP31 (bit n = GP16+n)
- *   Port 1 bits 7, 8 and 13-15 (GP23, GP24, GP29-31) are not available.
- *   Bit 9 of port 1 is GP25, the on-board LED (on a Pico / Pico 2;
- *   not on a Pico W).
+ *   Raspberry Pi Pico / Pico 2: port 1 bits 7, 8 and 13-15 (GP23, GP24,
+ *   GP29-31) are not available.  Bit 9 of port 1 is GP25, the on-board LED
+ *   (not on a Pico W).
+ *   Adafruit Feather RP2040 Adalogger: port 1 bits 0-7 (GP16-23) are the
+ *   microSD slot and the NeoPixel, so only bits 8-13 (GP24, GP25, A0-A3 =
+ *   GP26-29) are available.  The red LED is GP13, bit 13 of the B port.
  *     reg 8 / 12   data: read = pin levels; write = output latch, except
  *                  bits set in the mask register, which are left unchanged
  *     reg 9 / 13   mask: 1 = bit protected from writes to the data register
@@ -53,8 +66,9 @@
  *   FFF1 UART status (bit 0 = character waiting, bit 1 = ready to send)
  *   The 64K-word memory needs 128 KB of RAM: fine on an RP2040 (264 KB).
  *
- * Build: add novix.c to the executable in CMakeLists.txt, link pico_stdlib,
- *   and enable USB stdio:  pico_enable_stdio_usb(<target> 1)
+ * Build: see CMakeLists.txt and README.md.  -DPICO_BOARD=pico, pico2 or
+ *   adafruit_feather_rp2040_adalogger (which adds blockdisk_sd.c and the
+ *   SD card library).
  *
  * Model assumptions (as the Python simulator, see sim/README.md):
  *   - TIMES n repeats the next instruction n+2 times; I counts NEXT-style
@@ -82,9 +96,21 @@
 /* GPIO ports (two groups of 16 pins)                                        */
 /* ------------------------------------------------------------------------ */
 
+#if defined(ADAFRUIT_FEATHER_RP2040_ADALOGGER)
+/* GP0-GP15 and GP24-GP29.  GP16 (card detect), GP17 (NeoPixel) and
+   GP18-GP23 (microSD) are never touched. */
+#define SAFE_GPIO_MASK 0x3F00FFFFu
+#ifndef NOVIX_SD
+#define NOVIX_SD 1
+#endif
+#else
 /* All 26 exposed header GPIOs + GP25 (onboard LED), excluding the internal
    power/sense pins GP23, GP24 and GP29 */
 #define SAFE_GPIO_MASK (0x1FFFFFFFu & ~((1u << 23) | (1u << 24) | (1u << 29)))
+#endif
+#ifndef NOVIX_SD
+#define NOVIX_SD 0              /* 1 = answer block requests from a microSD card */
+#endif
 #define PORT0_MASK     (SAFE_GPIO_MASK & 0x0000FFFFu)
 #define PORT1_MASK     (SAFE_GPIO_MASK & 0xFFFF0000u)
 
@@ -305,10 +331,75 @@ static void poll_keyboard(void)
     }
 }
 
+/* ------------------------------------------------------------------------ */
+/* Block server: plays the FORTHkit's host computer (see "Disk blocks")      */
+/* ------------------------------------------------------------------------ */
+
+#if NOVIX_SD
+#include <string.h>
+#include "blockdisk.h"
+
+static uint8_t  bq[1024];               /* reply bytes, read by KEY before the keyboard */
+static unsigned bq_pos, bq_len;
+static uint8_t  bs_state;               /* 0 idle, 1 got 0, 2 got high byte, 3 write data */
+static uint16_t bs_block;
+static unsigned bs_count;
+static uint8_t  bs_buf[1024];
+
+static void block_reset(void) { bq_pos = bq_len = 0; bs_state = 0; }
+
+/* Called with every byte cmFORTH sends.  Returns true if it was part of a
+   block request (and so must not go to the terminal). */
+static bool block_serve(uint8_t b)
+{
+    switch (bs_state) {
+    case 0:                                         /* ## starts with 0 EMIT */
+        if (b != 0) return false;
+        bs_state = 1;
+        return true;
+    case 1:                                         /* block number, high byte */
+        bs_block = (uint16_t)(b << 8);
+        bs_state = 2;
+        return true;
+    case 2:                                         /* low byte: request complete */
+        bs_block |= b;
+        if (bs_block & 0x8000u) {                   /* write: 1024 bytes follow */
+            bs_block &= 0x7FFFu;
+            bs_count = 0;
+            bs_state = 3;
+        } else {                                    /* read: reply with the block */
+            disk_read_block(bs_block, bq);
+            bq_pos = 0; bq_len = 1024;
+            bs_state = 0;
+        }
+        return true;
+    default:                                        /* write data */
+        bs_buf[bs_count++] = b;
+        if (bs_count == 1024) {
+            /* FLUSH relabels the buffers as block 8192 and never writes
+               it back, so 8192 and up are not real blocks. */
+            if (bs_block < 0x2000u) disk_write_block(bs_block, bs_buf);
+            bq[0] = 6; bq_pos = 0; bq_len = 1;      /* acknowledge (ACK) */
+            bs_state = 0;
+        }
+        return true;
+    }
+}
+
+static inline bool block_reply_ready(void) { return bq_pos < bq_len; }
+#else
+static inline void block_reset(void) {}
+static inline bool block_serve(uint8_t b) { (void)b; return false; }
+static inline bool block_reply_ready(void) { return false; }
+#endif
+
 static inline bool key_ready(void) { return khead != ktail; }
 
 static uint8_t key_read(void)
 {
+#if NOVIX_SD
+    if (block_reply_ready()) return bq[bq_pos++];
+#endif
     if (!key_ready()) return 0;
     uint8_t c = kbuf[ktail];
     ktail = (ktail + 1) & (KBUF_SIZE - 1);
@@ -350,6 +441,7 @@ static inline uint16_t rd(uint16_t a)
 {
     if (a >= 0xFFF0u) {
         if (a == USR) {
+            if (block_reply_ready()) return 3u;
             if (!key_ready()) poll_keyboard();
             return (key_ready() ? 1u : 0u) | 2u;
         }
@@ -360,7 +452,10 @@ static inline uint16_t rd(uint16_t a)
 
 static inline void wr(uint16_t a, uint16_t v)
 {
-    if (a == UDR) { putchar_raw(v & 0xFF); return; }
+    if (a == UDR) {
+        if (!block_serve((uint8_t)v)) putchar_raw(v & 0xFF);
+        return;
+    }
     mem[a] = v;
 }
 
@@ -473,6 +568,7 @@ static void reset_cpu(void)
     for (int i = 0; i < 8; i++) preg[i] = 0;
     times_state = 0; halted = false;
     steps = cycles = 0;
+    block_reset();
     PC = cmforth[9];             /* BOOT's last cell: CALL reset */
 }
 
@@ -669,7 +765,11 @@ int main(void)
     while (!stdio_usb_connected()) sleep_ms(50);   /* wait for the terminal */
     sleep_ms(200);
 #endif
-    printf("\r\nNC4000 emulator on the Raspberry Pi Pico.  Ctrl-R reset, Ctrl-T status.\r\n\r\n");
+    printf("\r\nNC4000 emulator on the Raspberry Pi Pico.  Ctrl-R reset, Ctrl-T status.\r\n");
+#if NOVIX_SD
+    printf("Disk blocks: BLOCKS.BLK on the microSD card.\r\n");
+#endif
+    printf("\r\n");
 
     reset_cpu();
     t_start_us = time_us_64();

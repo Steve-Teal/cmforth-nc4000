@@ -27,10 +27,13 @@ address 0). It is loaded the way the FORTHkit's `BOOT` leaves memory: RAM from
 16 (hex) up, 0-15 unused, execution starting at `reset`.
 
 `--blocks` makes the simulator play the FORTHkit's host computer. It serves
-1K blocks from a source file (64-character lines, 16 lines per block) over the
-serial line, using cmFORTH's protocol: 0, then the block number high and low
-byte, then 1024 bytes. A write sets bit 15 of the block number and gets a
-one-byte acknowledgement. With this, `LOAD` works.
+1K blocks over the serial line, using cmFORTH's protocol: 0, then the block
+number high and low byte, then 1024 bytes. A write sets bit 15 of the block
+number and gets a one-byte acknowledgement. With this, `LOAD` works. The file
+can be a `.fth` source (64-character lines, 16 lines per block; changes are
+not saved) or a `.blk` file of 1024-byte blocks, as used on the Pico's
+microSD card (`FLUSH` writes changes back). `../tools/blocks.py` converts
+between the two.
 
 `--save-image` writes out the image that a `3 LOAD` built at 2000, at the end
 of the run.

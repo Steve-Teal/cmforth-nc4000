@@ -13,7 +13,8 @@ ROM pair:     python3 nc4sim.py Hi.bin Lo.bin [lines...]
               (a 16-bit ROM split into high/low byte files, mapped at 1000;
                not supplied with this repository)
 Options:      --image FILE   cmFORTH image built by xcomp.py
-              --blocks FILE  serve a source file as 1K disk blocks (so LOAD works)
+              --blocks FILE  serve 1K disk blocks (so LOAD works) from a .fth source
+                             or a .blk file (FLUSH writes changes back to a .blk)
               --save-image F save the image a 3 LOAD built at 2000
               --trace FILE   write one line per instruction (format below)
               --max N        stop after N instructions
@@ -42,6 +43,7 @@ class NC4000:
         self.mem = [0] * 65536
         self.polls = 0                        # UART status reads since the last data access
         self.blocks = None                    # host block server (see serve_block)
+        self.blockfile = None                 # .blk file that FLUSH writes back to
         self.binp = bytearray()               # bytes from the block server, ahead of keyboard
         self.bstate = None
         if image is None:                     # Turbo-Frame ROM at 1000-1FFF, reset at 1000
@@ -131,7 +133,13 @@ class NC4000:
             if len(st[2]) == 1024:
                 n = st[1]
                 while len(self.blocks) <= n: self.blocks.append(b' ' * 1024)
-                if n < 0x2000: self.blocks[n] = bytes(st[2])
+                if n < 0x2000:
+                    self.blocks[n] = bytes(st[2])
+                    if self.blockfile:
+                        with open(self.blockfile, 'r+b') as f:
+                            f.seek(0, 2)
+                            if f.tell() < n * 1024: f.write(b' ' * (n * 1024 - f.tell()))
+                            f.seek(n * 1024); f.write(self.blocks[n])
                 self.binp.append(6)           # acknowledge
                 self.bstate = None
             return True
@@ -349,7 +357,8 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser(description='NC4000 reference simulator')
     ap.add_argument('files', nargs='*', help='Hi.bin Lo.bin [input lines...], or input lines with --image')
     ap.add_argument('--image', help='cmFORTH image built by xcomp.py (instead of Hi.bin Lo.bin)')
-    ap.add_argument('--blocks', help='source file to serve as 1K blocks (64-char lines, 16 per block)')
+    ap.add_argument('--blocks', help='serve 1K blocks from a .fth source (64-char lines, 16 per block, '
+                    'read only) or a .blk file (1024-byte blocks, written back by FLUSH)')
     ap.add_argument('--save-image', help='after the run, save the image a 3 LOAD built at 2000 to this file')
     ap.add_argument('--trace'); ap.add_argument('--max', type=int, default=0)
     args = ap.parse_args()
@@ -363,7 +372,14 @@ if __name__ == '__main__':
         cpu = NC4000(None, text.encode('latin-1'), image=load_image(args.image))
     else:
         cpu = NC4000(load(hi, lo), text.encode('latin-1'))
-    if args.blocks:
+    if args.blocks and args.blocks.lower().endswith('.blk'):
+        # 1024-byte blocks, as BLOCKS.BLK on the Pico's microSD card; FLUSH writes back
+        data = open(args.blocks, 'rb').read()
+        data += b' ' * (-len(data) % 1024)
+        cpu.blocks = [data[i:i + 1024] for i in range(0, len(data), 1024)]
+        cpu.blockfile = args.blocks
+    elif args.blocks:
+        # text source: 64-character lines, 16 per block; changes are not saved
         src = open(args.blocks, encoding='latin-1').read().replace('\r', '').split('\n')
         src = [(l + ' ' * 64)[:64] for l in src]
         src += [' ' * 64] * (-len(src) % 16)

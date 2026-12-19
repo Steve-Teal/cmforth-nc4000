@@ -28,6 +28,10 @@ hi
 - **A Raspberry Pi Pico emulator, `novix.c`.** A C port of the simulator.
   The NC4000's I/O ports are on the GPIO pins, and the console is on USB
   serial. Ready-built `.uf2` files are included.
+- **Disk blocks on a microSD card.** On the Adafruit Feather RP2040
+  Adalogger, the emulator plays the FORTHkit's host computer and serves
+  cmFORTH's 1K blocks from `BLOCKS.BLK` on the card, so `LOAD` and `FLUSH`
+  work. cmFORTH can even rebuild itself on the board.
 - **Documentation.** A detailed description of the instruction set (every
   opcode, cycle by cycle), and a quick start and wiring guide for the Pico.
 
@@ -38,7 +42,9 @@ hi
 1. Hold down BOOTSEL on the Pico while plugging it into USB, then let go.
 2. Copy the right file onto the drive that appears:
    - `pico/novix.uf2` for a Pico or Pico W (RP2040);
-   - `pico/novix_pico2.uf2` for a Pico 2 (RP2350).
+   - `pico/novix_pico2.uf2` for a Pico 2 (RP2350);
+   - `pico/novix_adalogger.uf2` for an Adafruit Feather RP2040 Adalogger,
+     with disk blocks on its microSD card (see [`pico/README.md`](pico/README.md)).
 3. Open the Pico's serial port in a terminal program (PuTTY, Tera Term,
    minicom...). The banner and `hi` appear.
 
@@ -90,8 +96,12 @@ python nc4sim.py --image ../cmforth/cmforth_pico.bin "1 2 + ."      # scripted
 | `sim/traces/session1.trc.gz` | Golden trace: boot plus a test session (170,195 instructions) |
 | `sim/README.md` | Simulator options, trace format and model assumptions |
 | `pico/novix.c` | Pico emulator, with the cmFORTH image built in |
+| `pico/blockdisk.h`, `pico/blockdisk_sd.c` | Disk blocks in `BLOCKS.BLK` on a microSD card |
 | `pico/CMakeLists.txt`, `pico/pico_sdk_import.cmake` | Pico SDK build files |
-| `pico/novix.uf2`, `pico/novix_pico2.uf2` | Ready-built firmware for the Pico (RP2040) and the Pico 2 (RP2350) |
+| `pico/novix.uf2`, `pico/novix_pico2.uf2`, `pico/novix_adalogger.uf2` | Ready-built firmware for the Pico (RP2040), the Pico 2 (RP2350) and the Feather RP2040 Adalogger |
+| `pico/README.md` | Pins, microSD use and building |
+| `tools/blocks.py` | Converts source between `.fth` text and `.blk` block files |
+| `tools/sd_demo.fth` | A demo block for the microSD card (`LIST` and a greeting) |
 | `docs/NOVIX_NC4000_Rev6.pdf` | *NOVIX NC4000: Instruction Set, Simulator and cmForth*, Revision 6 |
 | `docs/NC4000_Pico_Quick_Start_and_Wiring_Guide.pdf` | Pinout, wiring and examples for the Pico |
 
@@ -133,7 +143,7 @@ The image is embedded in `novix.c`, so the build does not need Python.
 ```
 cd pico
 mkdir build && cd build
-cmake -DPICO_SDK_PATH=/path/to/pico-sdk -DPICO_BOARD=pico ..     # or -DPICO_BOARD=pico2
+cmake -DPICO_SDK_PATH=/path/to/pico-sdk -DPICO_BOARD=pico ..     # or pico2, adafruit_feather_rp2040_adalogger
 make
 ```
 
@@ -156,7 +166,8 @@ instruction-set document has the details.
 - [x] Python reference simulator and golden traces
 - [x] cmFORTH 1987 proofread, cross-compiled and verified by self-rebuild
 - [x] Raspberry Pi Pico emulator, tested on hardware
-- [ ] Pull-up control and an SD-card block server on the Pico
+- [x] Disk blocks on a microSD card (Adafruit Feather RP2040 Adalogger)
+- [ ] Pull-up control on the Pico
 - [ ] VHDL NC4000 core for FPGAs, checked against the golden traces
 
 ## Acknowledgements
