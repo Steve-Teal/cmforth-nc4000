@@ -5,3 +5,11 @@ pico/build/
 *.trc
 !sim/traces/boot.trc
 stage*.bin
+# GHDL
+*.cf
+*.o
+*.exe
+vhdl/tb/*_tb
+*.ghw
+*.vcd
+
