@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Steve Teal
-"""NC4000 disassembler (decode per docs/NOVIX_NC4000_Rev6.pdf).
+"""NC4000 disassembler (decode per docs/NOVIX_NC4000_Rev7.pdf).
 
   python nc4dis.py ../cmforth/cmforth_pico.bin 2c 52    list 002C-0051 of an xcomp.py image
   python nc4dis.py Hi.bin Lo.bin 11d9 11ef              list a ROM split into high/low byte files

@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Steve Teal
 """NC4000 instruction-level reference simulator.
 
-Implements the decode in docs/NOVIX_NC4000_Rev6.pdf, plus a memory-mapped
+Implements the decode in docs/NOVIX_NC4000_Rev7.pdf, plus a memory-mapped
 UART at UDR=0xFFF0 / USR=0xFFF1.
 Interactive:  python3 nc4sim.py --image ../cmforth/cmforth_pico.bin
               (type at the ok prompt; Ctrl-C or Ctrl-D to quit)

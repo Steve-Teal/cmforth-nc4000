@@ -92,7 +92,7 @@ python nc4sim.py --image ../cmforth/cmforth_pico.bin "1 2 + ."      # scripted
 | `pico/novix.c` | Pico emulator, with the cmFORTH image built in |
 | `pico/CMakeLists.txt`, `pico/pico_sdk_import.cmake` | Pico SDK build files |
 | `pico/novix.uf2`, `pico/novix_pico2.uf2` | Ready-built firmware for the Pico (RP2040) and the Pico 2 (RP2350) |
-| `docs/NOVIX_NC4000_Rev6.pdf` | *NOVIX NC4000: Instruction Set, Simulator and cmForth*, Revision 6 |
+| `docs/NOVIX_NC4000_Rev7.pdf` | *NOVIX NC4000: Instruction Set, Simulator and cmForth*, Revision 7 |
 | `docs/NC4000_Pico_Quick_Start_and_Wiring_Guide.pdf` | Pinout, wiring and examples for the Pico |
 
 ## Local changes to cmFORTH

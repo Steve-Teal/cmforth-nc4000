@@ -1,7 +1,7 @@
 # NC4000 reference simulator
 
 Instruction-level model of the Novix NC4000 in Python 3 (no other packages).
-It is written from the decode document (`docs/NOVIX_NC4000_Rev6.pdf`) and
+It is written from the decode document (`docs/NOVIX_NC4000_Rev7.pdf`) and
 checked by running cmFORTH, including letting cmFORTH rebuild itself.
 
 | File | Purpose |
